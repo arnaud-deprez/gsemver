@@ -10,6 +10,9 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release
+      packages: write # push the container image to ghcr.io
     env:
       GIT_COMMIT: ${{ github.sha }}
     steps:
@@ -41,6 +44,13 @@ jobs:
       - name: Unshallow git repo
         run: git fetch --prune --unshallow
 
+      # QEMU and Buildx are needed to build the multi-platform container image
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
       - name: Build
         run: make --environment-overrides test-release
 
@@ -51,6 +61,14 @@ jobs:
         with:
           fail_ci_if_error: true # optional (default = false)
           token: ${{ secrets.CODECOV_TOKEN }} # required if not using the GitHub app
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+        if: github.event_name != 'pull_request' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release/'))
 
       - name: Release
         env:
