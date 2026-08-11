@@ -26,7 +26,7 @@ make format    # Run goimports with local prefix (github.com/arnaud-deprez/gsemv
 
 ### Release
 ```bash
-make test-release    # Dry-run release (no publish, shows computed next version + changelog)
+make test-release    # Dry-run release (no publish, shows computed next version + changelog), needs Docker with Buildx
 make release         # Tag and publish via goreleaser
 ```
 

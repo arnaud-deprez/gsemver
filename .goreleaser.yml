@@ -26,6 +26,24 @@ archives:
       - goos: windows
         formats: 
           - zip
+dockers_v2:
+  - images:
+      - ghcr.io/arnaud-deprez/gsemver
+    tags:
+      - "{{ .Tag }}"
+      # empty tags are ignored: only releases from main move latest
+      - '{{ if eq .Branch "main" }}latest{{ end }}'
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    labels:
+      org.opencontainers.image.title: "{{ .ProjectName }}"
+      org.opencontainers.image.description: "Compute your next semantic version from your git commits"
+      org.opencontainers.image.source: "https://github.com/arnaud-deprez/gsemver"
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.created: "{{ .Date }}"
+      org.opencontainers.image.licenses: "MIT"
 checksum:
   name_template: "checksums.txt"
 snapshot:
