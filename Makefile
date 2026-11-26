@@ -46,7 +46,7 @@ $(MOCKGEN):
 	go install go.uber.org/mock/mockgen@v0.6.0
 
 $(GOLANGCI_LINT):
-	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(GOPATH)/bin v2.12.0
+	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(GOPATH)/bin v2.15.0
 
 $(GOIMPORTS):
 	go install golang.org/x/tools/cmd/goimports@latest
@@ -55,7 +55,7 @@ $(GIT_CHGLOG):
 	go install github.com/git-chglog/git-chglog/cmd/git-chglog@latest
 
 $(GORELEASER):
-	go install github.com/goreleaser/goreleaser/v2@v2.15.4
+	go install github.com/goreleaser/goreleaser/v2@v2.20.3
 
 # ------------------------------------------------------------------------------
 #  build
