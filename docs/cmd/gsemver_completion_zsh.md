@@ -35,16 +35,16 @@ gsemver completion zsh [flags]
 ### Options
 
 ```
-  -h, --help              help for zsh
-      --no-descriptions   disable completion descriptions
+  -h, --help[=true|false]              help for zsh
+      --no-descriptions[=true|false]   disable completion descriptions
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -c, --config string      config file (default is .gsemver.yaml)
-      --log-level string   Sets the logging level (fatal, error, warning, info, debug, trace) (default "info")
-  -v, --verbose            Enables verbose output by setting log level to debug. This is a shortland to --log-level debug.
+  -c, --config string          config file (default is .gsemver.yaml)
+      --log-level string       Sets the logging level (fatal, error, warning, info, debug, trace) (default "info")
+  -v, --verbose[=true|false]   Enables verbose output by setting log level to debug. This is a shortland to --log-level debug.
 ```
 
 ### SEE ALSO

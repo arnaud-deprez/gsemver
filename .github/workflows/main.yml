@@ -29,13 +29,14 @@ jobs:
           fi
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version: ^1.26
+          # Stay on one minor version: golangci-lint (pinned in the Makefile) must be built with a Go version at least as recent.
+          go-version: ~1.27.4
         id: go
 
       - name: Check out code into the Go module directory
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Unshallow git repo
         run: git fetch --prune --unshallow
@@ -46,7 +47,7 @@ jobs:
       - name: Test
         run: make --environment-overrides test-integration
 
-      - uses: codecov/codecov-action@v6
+      - uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: true # optional (default = false)
           token: ${{ secrets.CODECOV_TOKEN }} # required if not using the GitHub app
