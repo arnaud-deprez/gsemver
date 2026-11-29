@@ -15,6 +15,7 @@ make generate       # Run go generate (regenerates mocks via mockgen)
 make test-style                                                    # Run golangci-lint
 make test-coverage                                                 # Unit tests with coverage report
 make test-integration                                              # Integration tests (builds first)
+make test-image                                                    # Container image smoke tests (after make test-release, needs jq)
 go test ./pkg/version/... -run TestBumpMajor -v                   # Run a single unit test
 go test ./test/integration/... -run TestConventionalCommits -v    # Run a single integration test
 ```

@@ -54,6 +54,9 @@ jobs:
       - name: Build
         run: make --environment-overrides test-release
 
+      - name: Test container images
+        run: make --environment-overrides test-image
+
       - name: Test
         run: make --environment-overrides test-integration
 
