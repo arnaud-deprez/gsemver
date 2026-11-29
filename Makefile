@@ -112,6 +112,13 @@ test-integration: test
 	@echo "==> Running integration tests <=="
 	go test $(GOFLAGS) -run $(TESTS) $(PKG) $(TESTFLAGS) -failfast
 
+# Tests the container images built by test-release, without rebuilding them
+.PHONY: test-image
+test-image:
+	@echo
+	@echo "==> Running container image smoke tests <=="
+	scripts/test-image.sh
+
 # .PHONY: verify-docs
 # verify-docs: build
 #	@scripts/verify-docs.sh
