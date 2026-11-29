@@ -44,6 +44,9 @@ dockers_v2:
       org.opencontainers.image.revision: "{{ .FullCommit }}"
       org.opencontainers.image.created: "{{ .Date }}"
       org.opencontainers.image.licenses: "MIT"
+release:
+  # a new tag is created on the commit that was built, not on the default branch
+  target_commitish: "{{ .FullCommit }}"
 checksum:
   name_template: "checksums.txt"
 snapshot:

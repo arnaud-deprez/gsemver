@@ -55,4 +55,18 @@ The **footer** should contain any information about **Breaking Changes** and is 
 1. Rebase your local changes against the `main` branch and squash your commits if necessary :bulb:
 1. Create new Pull Request :love_letter:
 
+## Releasing
+
+Every push to the `main` branch releases the version computed by `gsemver`.
+
+Maintainers can also release manually from **Actions > Main > Run workflow**, on `main` or a `release/*` branch, with an optional `version`:
+
+| `version` | Result |
+| --- | --- |
+| Empty | `gsemver` computes it |
+| New version, such as `v1.2.3` | Releases the head of the selected branch with that version |
+| Existing tag without a release | Releases that tag, which must be `v0.13.0` or later |
+
+The `latest` container image only moves when the highest version is released from `main`.
+
 Bugs, feature requests and comments are more than welcome in the [issues](https://github.com/arnaud-deprez/gsemver/issues).

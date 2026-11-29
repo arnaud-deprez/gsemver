@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Manual release, from main or a release/* branch
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, such as v1.2.3. Computed by gsemver when empty."
+        required: false
+        type: string
 
 jobs:
   build:
@@ -44,6 +51,14 @@ jobs:
       - name: Unshallow git repo
         run: git fetch --prune --unshallow
 
+      - name: Prepare manual release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # passed as an environment variable to prevent script injection
+          INPUT_VERSION: ${{ inputs.version }}
+        run: scripts/prepare-release.sh "$INPUT_VERSION"
+        if: github.event_name == 'workflow_dispatch'
+
       # QEMU and Buildx are needed to build the multi-platform container image
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
@@ -76,5 +91,10 @@ jobs:
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: make --environment-overrides release
+          # RELEASE_TAG and RELEASE_ARGS are only set by a manual release with a version
+          GORELEASER_CURRENT_TAG: ${{ env.RELEASE_TAG }}
+        run: |
+          # make release creates the tag, which already exists locally when releasing an existing one
+          if [ -n "$RELEASE_TAG" ]; then git tag -d "$RELEASE_TAG" || true; fi
+          make --environment-overrides release $RELEASE_ARGS
         if: github.event_name != 'pull_request' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release/'))
