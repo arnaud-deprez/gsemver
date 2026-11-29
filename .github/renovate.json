@@ -1,0 +1,55 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "group:all", "schedule:weekly"],
+  "minimumReleaseAge": "3 days",
+  "automerge": true,
+  "automergeType": "pr",
+  "automergeStrategy": "rebase",
+  "platformAutomerge": false,
+  "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+  "semanticCommits": "enabled",
+  "packageRules": [
+    {
+      "description": "Use fix(deps) so gsemver releases a patch version: chore, build and ci commits bump the minor version",
+      "matchPackageNames": ["*"],
+      "semanticCommitType": "fix",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Also update indirect Go modules",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["indirect"],
+      "enabled": true
+    },
+    {
+      "description": "Keep Go major updates apart so they don't hide minor and patch updates",
+      "matchManagers": ["gomod"],
+      "separateMajorMinor": true
+    },
+    {
+      "description": "A Go major changes the import path, which needs code changes: only open these on request from the dependency dashboard",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Indirect majors are decided by the direct dependencies",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["indirect"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Tool versions in the Makefile, annotated with a '# renovate:' comment",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Makefile$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n.+\\n.+[@ ](?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ]
+    }
+  ]
+}

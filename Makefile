@@ -42,9 +42,11 @@ all: build docs release
 
 # ------------------------------------------------------------------------------
 #  dependencies
+# renovate: datasource=go depName=go.uber.org/mock
 $(MOCKGEN):
 	go install go.uber.org/mock/mockgen@v0.6.0
 
+# renovate: datasource=github-releases depName=golangci/golangci-lint
 $(GOLANGCI_LINT):
 	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(GOPATH)/bin v2.15.0
 
@@ -54,6 +56,7 @@ $(GOIMPORTS):
 $(GIT_CHGLOG):
 	go install github.com/git-chglog/git-chglog/cmd/git-chglog@latest
 
+# renovate: datasource=go depName=github.com/goreleaser/goreleaser/v2
 $(GORELEASER):
 	go install github.com/goreleaser/goreleaser/v2@v2.20.3
 
