@@ -200,6 +200,16 @@ The only current supported convention is [conventional commits](https://www.conv
 It also uses by default `main`, `master` and `release/*` branches by default as release branches and it generates version with build metadata for any branch that does not match.
 This is a current limitation but the [roadmap](https://github.com/arnaud-deprez/gsemver/issues/4) is to make more configurable.
 
+While the version is `0.Y.Z`, a breaking change only bumps the minor number.
+To release `1.0.0`, add a `STABLE RELEASE:` footer followed by a description to a commit message, just like a `BREAKING CHANGE:` footer:
+
+```sh
+git commit --allow-empty -m "chore: declare the API stable" -m "STABLE RELEASE: the public API is now stable"
+```
+
+On a release branch, the next version is then `1.0.0`. The footer has no effect once the version is `1.0.0` or above.
+This footer is specific to `gsemver`, it is not part of the conventional commits specification.
+
 The [conventional commits integration tests](test/integration/gsemver_bump_auto_conventionalcommits_test.go) shows you in depth how version is generated.
 For a more comprehensive view, here is an example of the logs graph these tests generate:
 

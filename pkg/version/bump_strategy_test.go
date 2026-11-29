@@ -642,6 +642,72 @@ func TestBumpVersionStrategyAutoWithPreReleaseMavenLike(t *testing.T) {
 	assert.Equal("1.1.0-SNAPSHOT", version.String())
 }
 
+func TestBumpVersionStrategyAutoStableRelease(t *testing.T) {
+	const footer = "chore: declare the API stable\n\nSTABLE RELEASE: the public API is stable"
+
+	testData := []struct {
+		name     string
+		from     string
+		branch   string
+		messages []string
+		expected string
+	}{
+		{"footer bumps an unstable version to 1.0.0", "v0.5.3", "main", []string{footer}, "1.0.0"},
+		{"on a release branch", "v0.5.3", "release/0.5.x", []string{footer}, "1.0.0"},
+		{"with a go module tag", "foo/v0.5.3", "main", []string{footer}, "1.0.0"},
+		{"from a patch version 0", "v0.0.1", "main", []string{footer}, "1.0.0"},
+		{"footer after a feature", "v0.5.3", "main", []string{"feat: a", footer}, "1.0.0"},
+		{"footer after a breaking change", "v0.5.3", "main", []string{"feat!: a", footer}, "1.0.0"},
+		{"footer along a breaking change", "v0.5.3", "main", []string{"feat: a\n\nBREAKING CHANGE: b\nSTABLE RELEASE: c"}, "1.0.0"},
+		{"ignored on a stable version", "v1.2.0", "main", []string{footer}, "1.3.0"},
+		{"ignored on a stable version with a fix", "v1.2.0", "main", []string{"fix: a\n\nSTABLE RELEASE: b"}, "1.2.1"},
+		{"does not hide a breaking change on a stable version", "v1.2.0", "main", []string{footer, "feat!: a"}, "2.0.0"},
+		{"ignored on a feature branch", "v0.5.3", "feature/test", []string{footer}, "0.5.3+1.1234567"},
+		{"ignored when not starting a line", "v0.5.3", "main", []string{"docs: explain the STABLE RELEASE: footer"}, "0.5.4"},
+		{"is case sensitive", "v0.5.3", "main", []string{"docs: a\n\nStable Release: b"}, "0.5.4"},
+		{"requires a description", "v0.5.3", "main", []string{"docs: a\n\nSTABLE RELEASE:"}, "0.5.4"},
+	}
+
+	for _, tc := range testData {
+		t.Run(tc.name, func(t *testing.T) {
+			assert := assert.New(t)
+			strategy := NewConventionalCommitBumpStrategy(mockGitRepoWithCommits(t, tc.from, tc.branch, tc.messages...))
+
+			version, err := strategy.Bump()
+
+			assert.NoError(err)
+			assert.Equal(tc.expected, version.String())
+		})
+	}
+}
+
+func TestBumpVersionStrategyAutoStableReleaseWithPreRelease(t *testing.T) {
+	assert := assert.New(t)
+	strategy := NewConventionalCommitBumpStrategy(mockGitRepoWithCommits(t, "v0.5.3", "milestone-1.0", "chore: a\n\nSTABLE RELEASE: b"))
+	strategy.BumpStrategies = []BumpBranchesStrategy{*NewBumpAllBranchesStrategy(AUTO, true, "alpha", false, "")}
+
+	version, err := strategy.Bump()
+
+	assert.NoError(err)
+	assert.Equal("1.0.0-alpha.0", version.String())
+}
+
+// The footer does not depend on the configured patterns
+func TestBumpVersionStrategyAutoStableReleaseWithCustomPatterns(t *testing.T) {
+	assert := assert.New(t)
+	strategy := &BumpStrategy{
+		gitRepo:        mockGitRepoWithCommits(t, "v0.5.3", "main", "chore: a\n\nSTABLE RELEASE: b"),
+		BumpStrategies: []BumpBranchesStrategy{*NewDefaultBumpBranchesStrategy(DefaultReleaseBranchesPattern)},
+		MajorPattern:   regexp.MustCompile("major"),
+		MinorPattern:   regexp.MustCompile("minor"),
+	}
+
+	version, err := strategy.Bump()
+
+	assert.NoError(err)
+	assert.Equal("1.0.0", version.String())
+}
+
 func TestSetGitRepository(t *testing.T) {
 	assert := assert.New(t)
 	s := &BumpStrategy{}
@@ -659,4 +725,18 @@ func ExampleBumpStrategy_GoString() {
 	s := NewConventionalCommitBumpStrategy(gitRepo)
 	fmt.Printf("%#v\n", s)
 	// Output: version.BumpStrategy{MajorPattern: &regexp.Regexp{expr: "(?:^.+\\!:.+|(?m)^BREAKING CHANGE:.+$)"}, MinorPattern: &regexp.Regexp{expr: "^(?:feat|chore|build|ci|refactor|perf)(?:\\(.+\\))?:.+"}, BumpBranchesStrategies: []version.BumpBranchesStrategy{version.BumpBranchesStrategy{Strategy: AUTO, BranchesPattern: &regexp.Regexp{expr: "^(main|master|release/.*)$"}, PreRelease: false, PreReleaseTemplate: &template.Template{text: ""}, PreReleaseOverwrite: false, BuildMetadataTemplate: &template.Template{text: ""}}, version.BumpBranchesStrategy{Strategy: AUTO, BranchesPattern: &regexp.Regexp{expr: ".*"}, PreRelease: false, PreReleaseTemplate: &template.Template{text: ""}, PreReleaseOverwrite: false, BuildMetadataTemplate: &template.Template{text: "{{.Commits | len}}.{{(.Commits | first).Hash.Short}}"}}}}
+}
+
+func mockGitRepoWithCommits(t *testing.T, from string, branch string, messages ...string) GitRepo {
+	commits := []git.Commit{}
+	for idx, message := range messages {
+		commits = append(commits, git.Commit{Hash: git.Hash(fmt.Sprintf("123456789%d", idx)), Message: message})
+	}
+
+	gitRepo := mock_version.NewMockGitRepo(gomock.NewController(t))
+	gitRepo.EXPECT().FetchTags().Times(1).Return(nil)
+	gitRepo.EXPECT().GetLastRelativeTag("HEAD").Times(1).Return(git.Tag{Name: from}, nil)
+	gitRepo.EXPECT().GetCommits(from, "HEAD").Times(1).Return(commits, nil)
+	gitRepo.EXPECT().GetCurrentBranch().Times(1).Return(branch, nil)
+	return gitRepo
 }

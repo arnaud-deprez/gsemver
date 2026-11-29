@@ -44,6 +44,8 @@ The **footer** should contain any information about **Breaking Changes** and is 
 
 **Breaking Changes** must start with the word `BREAKING CHANGE:` followed by a space and a description of it.
 
+While the version is `0.Y.Z`, a line starting with `STABLE RELEASE:` followed by a space and a description releases `1.0.0`.
+
 ## Development
 
 1. Fork (https://github.com/arnaud-deprez/gsemver) :tada:

@@ -34,6 +34,10 @@ var (
 		MINOR: Version.BumpMinor,
 		PATCH: Version.BumpPatch,
 	}
+
+	// stableReleasePattern matches the commit message footer declaring that an unstable version (0.Y.Z) becomes stable.
+	// It has no meaning for stable versions.
+	stableReleasePattern = regexp.MustCompile(`(?m)^STABLE RELEASE:.+$`)
 )
 
 // versionBumper type helper for the bump process
@@ -43,6 +47,8 @@ type versionBumper func(Version) Version
 type BumpStrategy struct {
 	// MajorPattern is the regex used to detect if a commit contains a breaking/major change
 	// See RegexMinor for more details
+	// While the version is unstable (0.Y.Z), such a change only bumps the minor number,
+	// unless a commit contains a "STABLE RELEASE:" footer, in which case the next version is 1.0.0.
 	MajorPattern *regexp.Regexp `json:"majorPattern,omitempty"`
 	// MinorPattern is the regex used to detect if a commit contains a minor change
 	// If no commit match RegexMajor or RegexMinor, the change is considered as a patch
@@ -191,17 +197,22 @@ func (o *BumpStrategy) computeSemverBumperFromCommits(bbs *BumpBranchesStrategy,
 	strategy := PATCH
 	bumper := Version.BumpPatch
 	for _, commit := range context.Commits {
-		if o.MajorPattern.MatchString(commit.Message) {
-			if context.LastVersion.IsUnstable() {
-				log.Trace("BumpStrategy: detects a MAJOR change at %#v however the last version is unstable so it will use bump MINOR strategy", commit)
-				return bbs.createVersionBumperFrom(Version.BumpMinor, context)
-			}
-			log.Debug("BumpStrategy: detects a MAJOR change at %#v", commit)
+		switch {
+		// An unstable version only becomes stable when a commit explicitly says so
+		case context.LastVersion.IsUnstable() && stableReleasePattern.MatchString(commit.Message):
+			log.Debug("BumpStrategy: detects a STABLE RELEASE footer")
 			return bbs.createVersionBumperFrom(Version.BumpMajor, context)
-		}
-		if o.MinorPattern.MatchString(commit.Message) {
+		case o.MajorPattern.MatchString(commit.Message):
+			if !context.LastVersion.IsUnstable() {
+				log.Debug("BumpStrategy: detects a MAJOR change at %#v", commit)
+				return bbs.createVersionBumperFrom(Version.BumpMajor, context)
+			}
+			log.Trace("BumpStrategy: detects a MAJOR change at %#v however the last version is unstable so it will use bump MINOR strategy", commit)
 			strategy = MINOR
+			bumper = Version.BumpMinor
+		case o.MinorPattern.MatchString(commit.Message):
 			log.Trace("BumpStrategy: detects a MINOR change at %#v", commit)
+			strategy = MINOR
 			bumper = Version.BumpMinor
 		}
 	}
